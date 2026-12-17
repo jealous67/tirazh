@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смета — калькулятор проекта</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#251d31;font:16px/1.45 system-ui}header,main{max-width:1180px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;border-bottom:1px solid #d9d2c3}a{color:inherit}main{display:grid;grid-template-columns:1.55fr 1fr;gap:40px;padding-top:55px}h1{font-size:clamp(48px,8vw,106px);line-height:.9;letter-spacing:-.08em;margin:8px 0 24px}h2{font-size:22px;margin-top:0}fieldset{border:0;padding:0;margin:32px 0}legend{font-weight:bold;margin-bottom:12px}label{display:flex;justify-content:space-between;align-items:center;padding:15px 12px;border-top:1px solid #ded5c7;gap:8px}input{accent-color:#442279}aside{background:#251d31;color:#f6f1e7;padding:28px;border-radius:20px;align-self:start}aside p{color:#dfd3ed}output{display:block;color:#ffad7d;font-size:clamp(40px,6vw,72px);font-weight:750;line-height:1.1;letter-spacing:-.06em}li{margin:10px 0}button{width:100%;margin-top:9px;padding:13px;border:0;border-radius:8px;background:#ffad7d;color:#251d31;font:inherit;font-weight:bold;cursor:pointer}button+button{background:#e8d9fa}section>p{max-width:45ch}small{display:block;min-height:1.5em;margin-top:10px}@media(max-width:720px){main{grid-template-columns:1fr;padding-top:30px;gap:12px}}
+</style>
+<header><b>СМЕТА / zhnec20</b><a href="../portfolio/">Портфолио ↗</a></header>
+<main><section><h1>Сколько<br>стоит сайт?</h1><p>Соберите предварительную смету. Цены в примере можно использовать для сравнения вариантов.</p><form id="form"></form></section><aside><h2>Оценка проекта</h2><output id="total" aria-live="polite"></output><ul id="items"></ul><p>Окончательная цена зависит от ТЗ.</p><button id="save">Скачать смету ↓</button><button id="copy">Скопировать текст</button><small id="status" role="status"></small></aside></main>
+<script>
+const groups=[
+ {name:'Формат',type:'radio',options:[['Лендинг',12000],['Сайт до пяти страниц',24000],['Правки текущего сайта',4000]]},
+ {name:'Что добавить',type:'checkbox',options:[['Форма заявки',2000],['Наполнение готовыми материалами',3500],['Подключение Метрики',1500],['Адаптация под мобильные',3200]]}
+];
+const money=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0});
+const form=document.querySelector('#form'),status=document.querySelector('#status');
+const inputs=[];
+for(const [groupIndex,group] of groups.entries()){
+ const field=document.createElement('fieldset');
+ const legend=document.createElement('legend');legend.textContent=group.name;field.append(legend);
+ for(const [index,[name,price]] of group.options.entries()){
+  const label=document.createElement('label'), title=document.createElement('span'), amount=document.createElement('b'), input=document.createElement('input');
+  input.type=group.type;input.name='group'+groupIndex;input.checked=groupIndex===0&&index===0;
+  title.append(input,' '+name);amount.textContent=money.format(price);
+  label.append(title,amount);field.append(label);inputs.push({input,name,price});
+ }
+ form.append(field);
+}
+function selection(){return inputs.filter(({input})=>input.checked);}
+function sum(rows){return rows.reduce((total,row)=>total+row.price,0);}
+function render(){
+ const rows=selection();document.querySelector('#total').textContent=money.format(sum(rows));
+ document.querySelector('#items').replaceChildren(...rows.map(({name,price})=>{
+  const li=document.createElement('li');li.textContent=name+' — '+money.format(price);return li;
+ }));
+ status.textContent='';
+}
+function quote(){
+ const rows=selection();
+ return ['Предварительная смета сайта',...rows.map(({name,price})=>name+' — '+money.format(price)),'Итого — '+money.format(sum(rows)),'Окончательная цена зависит от ТЗ.'].join('\n');
+}
+form.addEventListener('change',render);
+document.querySelector('#save').onclick=()=>{
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([quote()],{type:'text/plain;charset=utf-8'}));link.download='smeta.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);status.textContent='Смета скачивается';
+};
+document.querySelector('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(quote());status.textContent='Смета скопирована';}
+ catch{status.textContent='Копирование недоступно. Скачайте текстовый файл.';}
+};
+render();
+</script></html>
